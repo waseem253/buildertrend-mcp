@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+ @page{size:Letter;margin:0}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+ html,body{font-family:'Inter',system-ui,sans-serif;color:#0a0a0a;background:#fff;-webkit-font-smoothing:antialiased;font-size:10.5pt;line-height:1.5;letter-spacing:-.005em}
+ body{width:8.5in;min-height:11in;padding:.48in .6in}
+ .hero{display:flex;align-items:center;gap:14px;padding-bottom:16px;border-bottom:2px solid #0a0a0a;margin-bottom:20px}
+ .logo{width:42px;height:42px;border-radius:11px;background:linear-gradient(135deg,#0ea5e9,#0369a1);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0}
+ .ht{flex:1}.ht h1{font-size:21pt;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+ .ht .s{font-size:10.5pt;color:#525252;font-weight:500;margin-top:3px}
+ .hm{text-align:right;font-size:8.5pt;color:#0369a1;font-family:'JetBrains Mono',monospace;font-weight:600}
+ h2{font-size:13pt;font-weight:700;letter-spacing:-.02em;margin:12px 0 6px}h2:first-of-type{margin-top:4px}
+ p{margin-bottom:6px;color:#404040}p strong{color:#0a0a0a;font-weight:600}
+ .arch{background:#fafafa;border:1px solid #e7e5e4;border-radius:8px;padding:13px 16px;font-family:'JetBrains Mono',monospace;font-size:8.5pt;line-height:1.5;color:#404040;white-space:pre;margin:5px 0 9px}
+ .arch .v{color:#0369a1;font-weight:600}
+ .pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+ .pill{padding:3px 8px;border-radius:6px;background:#e0f2fe;border:1px solid #bae6fd;color:#0369a1;font-family:'JetBrains Mono',monospace;font-size:8.5pt;font-weight:500}
+ .callout{background:#e0f2fe;border-left:3px solid #0ea5e9;padding:8px 12px;border-radius:0 6px 6px 0;margin:7px 0 9px;font-size:9.5pt;color:#0c4a6e}
+ footer{margin-top:14px;padding-top:11px;border-top:1px solid #e7e5e4;display:flex;justify-content:space-between;font-size:9pt;color:#737373}
+ footer .n{color:#0a0a0a;font-weight:600}
+</style></head><body>
+ <div class="hero"><span class="logo">BT</span><div class="ht"><h1>Buildertrend MCP Connector</h1><div class="s">Claude reads jobs, schedules, budgets &amp; selections straight from Buildertrend</div></div><div class="hm">MCP · Model<br>Context Protocol</div></div>
+
+ <h2>The problem</h2>
+ <p>A residential building / home-additions company runs its day-to-day on <strong>Buildertrend</strong> — jobs, budgets, schedules, selections, change orders. The team also runs operations through Anthropic's <strong>Claude</strong> (Cowork desktop), which reaches external systems through MCP (Model Context Protocol) connectors. The missing piece was the bridge: a way for Claude to read Buildertrend directly, so a manager could ask "is the Hargrove job on budget?" in plain language instead of clicking through the platform.</p>
+
+ <h2>The build</h2>
+ <p>An MCP server (Python, FastMCP) that wraps the Buildertrend API and exposes it to Claude as <strong>11 tools</strong> — list jobs, job details, schedules, budgets with margin tracking, purchase orders, change orders, selections, daily logs, contacts, a cross-job upcoming-milestones view, and one gated write tool. It runs in two modes behind one codebase: <strong>mock mode</strong> serves a realistic Buildertrend-shaped dataset with zero credentials; <strong>live mode</strong> issues real HTTP calls to the Buildertrend REST API. Both share the same retry/backoff and typed-error surface, so going live is configuration, not a rewrite.</p>
+
+ <h2>Architecture</h2>
+ <div class="arch">Claude (Cowork / Desktop)
+   └─▶ <span class="v">MCP server</span> · 11 tools (FastMCP, stdio)
+         └─▶ <span class="v">Buildertrend client</span> · mode router
+               └─▶ <span class="v">retry + backoff</span> (429 / 5xx / timeout)
+                     └─▶ <span class="v">auth</span> · API key | OAuth 2.0
+   live ─▶ Buildertrend REST API   ·   mock ─▶ sample dataset</div>
+ <p>Authentication is pluggable because Buildertrend's API auth varies by account type — the connector supports a static API key and an OAuth 2.0 client-credentials flow. Write operations are built but gated behind an environment flag, so nothing writes until a write-scoped credential is confirmed.</p>
+
+ <div class="callout"><strong>Why it matters:</strong> transient failures retry with exponential backoff + jitter; permanent errors fail fast; tools return structured JSON errors instead of crashing the session — and the connector is honest about Buildertrend's partner-gated API access rather than over-promising.</div>
+
+ <h2>Verification</h2>
+ <p>A 16-test suite covers every tool, the not-found path, the write gate and the retry logic — including recovery from transient failures and giving up after max attempts. A credential-free demo script and a verified stdio handshake confirm the server runs the way Claude launches it.</p>
+
+ <h2>Stack</h2>
+ <div class="pills"><span class="pill">Python</span><span class="pill">MCP / FastMCP</span><span class="pill">REST APIs</span><span class="pill">OAuth 2.0</span><span class="pill">httpx</span><span class="pill">pytest</span></div>
+
+ <footer><div><span class="n">Waseem Iftikhar</span> · AI / Backend Engineer</div><div>Portfolio case study</div></footer>
+</body></html>
